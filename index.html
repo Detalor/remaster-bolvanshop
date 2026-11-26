@@ -1,0 +1,351 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>BolvanShop — лавка Detalor</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;600;700;800&family=Press+Start+2P&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <header class="topbar">
+      <a class="logo" href="#top"
+        ><img src="assets/logo.jpg" alt="Логотип BolvanShop" /><span
+          ><b>BolvanShop</b></span
+        ></a
+      >
+      <nav>
+        <button id="headerCatalogOpen">Каталог</button
+        ><a href="#how">Как купить</a><a href="#reviews">Отзывы</a>
+      </nav>
+      <div class="top-actions">
+        <button
+          class="theme-button"
+          id="themeToggle"
+          aria-label="Переключить тему"
+        >
+          <span aria-hidden="true"></span></button
+        ><button class="header-button" id="authOpen">Войти</button
+        ><button class="header-button admin-button" id="adminOpen">
+          Управление</button
+        ><button class="cart-button" id="cartOpen">
+          Корзина <b id="cartCount">0</b></button
+        ><button class="burger" id="burgerOpen" aria-label="Открыть меню">
+          <span></span><span></span><span></span>
+        </button>
+      </div>
+    </header>
+    <aside class="mobile-menu" id="mobileMenu" aria-hidden="true">
+      <header>
+        <b>Меню</b><button class="close" id="burgerClose">Закрыть</button>
+      </header>
+      <nav>
+        <button id="mobileCatalogOpen">Каталог</button
+        ><a href="#how">Как купить</a><a href="#reviews">Отзывы</a>
+      </nav>
+      <div>
+        <button id="mobileAuth">Войти в аккаунт</button
+        ><button id="mobileAdmin">Управление магазином</button>
+      </div>
+    </aside>
+    <main id="top">
+      <section class="hero shell">
+        <div class="hero-text">
+          <span class="open-label">Онлайн-магазин на RassvetCraft</span>
+          <h1>Bolvan<br /><strong>Shop</strong></h1>
+          <p>
+            Магазин игровых предметов от Detalor. Собери корзину на сайте — я
+            подготовлю заказ на сервере и сообщу о готовности через Telegram.
+          </p>
+          <div class="hero-actions">
+            <a class="button main-button" href="#catalog">Открыть каталог</a
+            ><button class="button plain-button" id="howOpen">
+              Как всё работает
+            </button>
+          </div>
+          <dl>
+            <div>
+              <dt>Оплата</dt>
+              <dd>Алмазная руда</dd>
+            </div>
+            <div>
+              <dt>Получение</dt>
+              <dd>В готовой бочке</dd>
+            </div>
+          </dl>
+        </div>
+        <div class="hero-art">
+          <div class="wood-sign">Detalor</div>
+          <img
+            src="https://mc-heads.net/body/Detalor/420"
+            alt="Detalor — владелец BolvanShop"
+            onerror="
+              this.src = 'assets/logo.jpg';
+              this.classList.add('fallback');
+            "
+          />
+          <div class="speech">Владелец магазина</div>
+        </div>
+      </section>
+      <aside class="advert">
+        <span>Тут могла быть ваша реклама</span
+        ><a href="#">Связаться с @detalor</a>
+      </aside>
+      <section class="catalog shell" id="catalog">
+        <header class="section-header">
+          <div>
+            <span>Каталог</span>
+            <h2>Товары в лавке</h2>
+          </div>
+          <p>
+            Большие карточки, понятные остатки и цена за указанное количество.
+          </p>
+        </header>
+        <div class="catalog-controls">
+          <label class="search"
+            ><span>Поиск</span
+            ><input
+              id="search"
+              type="search"
+              placeholder="Например, тотем или кирка"
+          /></label>
+          <div class="filters" id="categories"></div>
+        </div>
+        <div class="product-list" id="productGrid"></div>
+        <div class="empty" id="empty">
+          <b>Таких товаров пока нет</b
+          ><span>Измени поиск или выбери другую категорию.</span>
+        </div>
+        <button class="button catalog-more" id="catalogMore">
+          Открыть полный список товаров
+        </button>
+      </section>
+      <dialog class="catalog-modal" id="catalogModal">
+        <div class="catalog-modal-sticky">
+          <header class="catalog-modal-head">
+            <div>
+              <small>BolvanShop</small>
+              <h2>Полный каталог</h2>
+            </div>
+            <button class="close dialog-close">Закрыть</button>
+          </header>
+          <div class="catalog-controls catalog-modal-controls">
+            <label class="search"
+              ><span>Поиск</span
+              ><input id="fullSearch" type="search" placeholder="Найти товар"
+            /></label>
+            <div class="filters" id="fullCategories"></div>
+          </div>
+        </div>
+        <div class="product-list" id="fullProductGrid"></div>
+        <div class="empty" id="fullEmpty">
+          <b>Таких товаров пока нет</b
+          ><span>Измени поиск или выбери другую категорию.</span>
+        </div>
+      </dialog>
+      <section class="how shell" id="how">
+        <header class="section-header">
+          <div>
+            <span>Получение</span>
+            <h2>Как работает заказ</h2>
+          </div>
+        </header>
+        <div class="steps">
+          <article>
+            <b>Выбор</b>
+            <h3>Добавь товары в корзину</h3>
+            <p>Укажи нужное количество каждого предмета.</p>
+          </article>
+          <article>
+            <b>Сборка</b>
+            <h3>Я соберу заказ на сервере</h3>
+            <p>О новом заказе мне сразу сообщит Telegram-бот.</p>
+          </article>
+          <article>
+            <b>Выдача</b>
+            <h3>Забери готовую бочку</h3>
+            <p>Бот пришлёт номер ячейки. На получение будет 7 дней.</p>
+          </article>
+        </div>
+      </section>
+      <section class="reviews shell" id="reviews">
+        <header class="section-header">
+          <div>
+            <span>Отзывы</span>
+            <h2>Что говорят покупатели</h2>
+          </div>
+        </header>
+        <div class="review-list">
+          <blockquote>
+            <p>Большой ассортимент и приятные цены. Заказ собрали быстро.</p>
+            <footer>tom8hawk <span>5 из 5</span></footer>
+          </blockquote>
+          <blockquote>
+            <p>Отдельный стенд с шаблонами — изюминка магазина.</p>
+            <footer>Andreas_Schwartz <span>5 из 5</span></footer>
+          </blockquote>
+          <blockquote>
+            <p>Крутые маркетологи, гениальные менеджеры.</p>
+            <footer>Cryer3031 <span>5 из 5</span></footer>
+          </blockquote>
+        </div>
+      </section>
+    </main>
+    <footer class="footer">
+      <div class="shell">
+        <p><b>BolvanShop</b><br />Личная лавка Detalor на RassvetCraft</p>
+        <p>Неофициальный магазин игрока.<br />Не является магазином сервера.</p>
+        <div>
+          <a href="#">Правила</a
+          ><a href="http://212.80.7.211:20513/" target="_blank" rel="noreferrer"
+            >Карта сервера</a
+          >
+        </div>
+      </div>
+    </footer>
+    <div class="shade" id="shade"></div>
+    <aside class="cart" id="cartDrawer" aria-hidden="true">
+      <header>
+        <div>
+          <small>Сундук покупателя</small>
+          <h2>Корзина</h2>
+        </div>
+        <button class="close" id="cartClose">Закрыть</button>
+      </header>
+      <p class="cart-help">
+        Нажми на предмет в слоте, чтобы убрать одну штуку.
+      </p>
+      <div class="inventory" id="inventory"></div>
+      <div class="cart-empty" id="cartEmpty">
+        <b>Сундук пуст</b><span>Добавь товары из каталога</span>
+      </div>
+      <footer>
+        <div class="calculation" id="cartBreakdown"></div>
+        <div class="cart-total">
+          <span>Итого</span><b><i id="total">0</i> АР</b>
+        </div>
+        <p class="item-count">
+          <span>Всего предметов</span><b id="itemCount">0</b>
+        </p>
+        <button class="button main-button" id="checkout">Оформить заказ</button>
+      </footer>
+    </aside>
+    <dialog id="infoModal">
+      <button class="close dialog-close">Закрыть</button
+      ><small>Получение заказа</small>
+      <h2>Заказ без лишних шагов</h2>
+      <p>
+        После оформления я получу сообщение в Telegram и соберу всё на сервере.
+        Когда заказ окажется в бочке, бот пришлёт номер ячейки.
+      </p>
+      <button class="button main-button dialog-close">Понятно</button>
+    </dialog>
+    <dialog id="checkoutModal">
+      <button class="close dialog-close">Закрыть</button
+      ><small>Демонстрация</small>
+      <h2>Подтверждение заказа</h2>
+      <p>Это визуальный макет: данные никуда не отправятся.</p>
+      <label>Ник на сервере<input value="Игрок RassvetCraft" disabled /></label
+      ><label class="agreement"
+        ><input type="checkbox" checked /> Я прочитал правила магазина</label
+      ><button class="button main-button" id="confirmOrder">
+        Подтвердить демо-заказ
+      </button>
+    </dialog>
+    <dialog class="account-modal" id="loginModal">
+      <button class="close dialog-close">Закрыть</button
+      ><small>Аккаунт BolvanShop</small>
+      <h2>Вход</h2>
+      <p>Войди, чтобы оформлять заказы и следить за их статусом.</p>
+      <label
+        >Игровой ник<input
+          autocomplete="username"
+          placeholder="Ник на RassvetCraft" /></label
+      ><label
+        >Пароль<input
+          type="password"
+          autocomplete="current-password"
+          placeholder="Введите пароль" /></label
+      ><button class="button main-button account-submit">Войти</button>
+      <p class="account-switch">
+        Нет аккаунта? <button id="showRegister">Зарегистрироваться</button>
+      </p>
+    </dialog>
+    <dialog class="account-modal" id="registerModal">
+      <button class="close dialog-close">Закрыть</button
+      ><small>Аккаунт BolvanShop</small>
+      <h2>Регистрация</h2>
+      <p>
+        Укажи игровой ник и подтверди Telegram, чтобы получать уведомления о
+        заказах.
+      </p>
+      <label
+        >Игровой ник<input
+          autocomplete="username"
+          placeholder="Ник на RassvetCraft" /></label
+      ><label
+        >Пароль<input
+          type="password"
+          autocomplete="new-password"
+          placeholder="Придумайте пароль"
+      /></label>
+      <div class="telegram-code">
+        <label
+          >Код из Telegram<input
+            inputmode="numeric"
+            placeholder="000000" /></label
+        ><button id="telegramCode">Получить код из Telegram</button>
+      </div>
+      <button class="button main-button account-submit">Создать аккаунт</button>
+      <p class="account-switch">
+        Уже зарегистрированы? <button id="showLogin">Войти</button>
+      </p>
+    </dialog>
+    <aside class="admin" id="adminPanel" aria-hidden="true">
+      <header>
+        <div>
+          <small>Визуальный макет</small>
+          <h2>Управление магазином</h2>
+        </div>
+        <button class="close" id="adminClose">Закрыть</button>
+      </header>
+      <div class="admin-body">
+        <section class="shop-state">
+          <div>
+            <span>Состояние сайта</span><b id="shopStatus">Магазин открыт</b>
+          </div>
+          <label
+            ><input id="maintenance" type="checkbox" /> Включить технические
+            работы</label
+          >
+        </section>
+        <h3>Сводка</h3>
+        <div class="admin-stats">
+          <article><span>Новые заказы</span><b>4</b></article>
+          <article><span>Заканчиваются</span><b>3 товара</b></article>
+          <article><span>Выручка сегодня</span><b>128 АР</b></article>
+        </div>
+        <h3>Последние заказы</h3>
+        <div class="order">
+          <b>Заказ №1042</b><span>Steve_R · 5 позиций · Новый</span>
+        </div>
+        <div class="order">
+          <b>Заказ №1041</b><span>AlexCraft · 2 позиции · Готов</span>
+        </div>
+        <div class="admin-actions">
+          <button>Добавить товар</button><button>Изменить остатки</button
+          ><button>Обновить цены</button>
+        </div>
+      </div>
+    </aside>
+    <div class="notice" id="notice">
+      <b id="noticeTitle">Добавлено в корзину</b><span id="noticeText"></span>
+    </div>
+    <script src="app.js"></script>
+  </body>
+</html>

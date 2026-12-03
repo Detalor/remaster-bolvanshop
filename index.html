@@ -4,6 +4,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
     <title>BolvanShop — лавка Detalor</title>
+    <script>document.documentElement.dataset.theme=localStorage.getItem("bolvanshop-theme")||"dark";</script>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
@@ -20,24 +21,18 @@
         ></a
       >
       <nav>
-        <button id="headerCatalogOpen">Каталог</button
+        <a href="catalog.html">Каталог</a
         ><a href="#how">Как купить</a><a href="#reviews">Отзывы</a>
       </nav>
       <div class="top-actions">
-        <button
-          class="theme-button"
-          id="themeToggle"
-          aria-label="Переключить тему"
-        >
-          <span aria-hidden="true"></span></button
-        ><button class="header-button" id="authOpen">Войти</button
+        <button class="header-button" id="authOpen">Войти</button
         ><button class="header-button admin-button" id="adminOpen">
           Управление</button
         ><button class="cart-button" id="cartOpen">
           Корзина <b id="cartCount">0</b></button
         ><button class="burger" id="burgerOpen" aria-label="Открыть меню">
           <span></span><span></span><span></span>
-        </button>
+        </button><button class="theme-button" id="themeToggle" aria-label="Переключить тему"><span aria-hidden="true"></span></button>
       </div>
     </header>
     <aside class="mobile-menu" id="mobileMenu" aria-hidden="true">
@@ -45,7 +40,7 @@
         <b>Меню</b><button class="close" id="burgerClose">Закрыть</button>
       </header>
       <nav>
-        <button id="mobileCatalogOpen">Каталог</button
+        <a href="catalog.html">Каталог</a
         ><a href="#how">Как купить</a><a href="#reviews">Отзывы</a>
       </nav>
       <div>
@@ -102,10 +97,11 @@
             <span>Каталог</span>
             <h2>Товары в лавке</h2>
           </div>
-          <p>
-            Большие карточки, понятные остатки и цена за указанное количество.
-          </p>
         </header>
+        <a class="catalog-gateway" href="catalog.html">
+          <span><small>Весь ассортимент</small><b>Открыть полный каталог</b><em>20 товаров · поиск, категории и сортировка</em></span>
+          <strong>Смотреть всё</strong>
+        </a>
         <div class="catalog-controls">
           <label class="search"
             ><span>Поиск</span
@@ -121,33 +117,7 @@
           <b>Таких товаров пока нет</b
           ><span>Измени поиск или выбери другую категорию.</span>
         </div>
-        <button class="button catalog-more" id="catalogMore">
-          Открыть полный список товаров
-        </button>
       </section>
-      <dialog class="catalog-modal" id="catalogModal">
-        <div class="catalog-modal-sticky">
-          <header class="catalog-modal-head">
-            <div>
-              <small>BolvanShop</small>
-              <h2>Полный каталог</h2>
-            </div>
-            <button class="close dialog-close">Закрыть</button>
-          </header>
-          <div class="catalog-controls catalog-modal-controls">
-            <label class="search"
-              ><span>Поиск</span
-              ><input id="fullSearch" type="search" placeholder="Найти товар"
-            /></label>
-            <div class="filters" id="fullCategories"></div>
-          </div>
-        </div>
-        <div class="product-list" id="fullProductGrid"></div>
-        <div class="empty" id="fullEmpty">
-          <b>Таких товаров пока нет</b
-          ><span>Измени поиск или выбери другую категорию.</span>
-        </div>
-      </dialog>
       <section class="how shell" id="how">
         <header class="section-header">
           <div>
@@ -314,7 +284,14 @@
         </div>
         <button class="close" id="adminClose">Закрыть</button>
       </header>
-      <div class="admin-body">
+      <nav class="admin-nav" aria-label="Разделы управления">
+        <button class="active" data-admin-view="dashboard">Обзор</button>
+        <button data-admin-view="orders">Заказы <b>4</b></button>
+        <button data-admin-view="products">Товары</button>
+        <button data-admin-view="customers">Покупатели</button>
+        <button data-admin-view="settings">Настройки</button>
+      </nav>
+      <div class="admin-body" id="adminBody">
         <section class="shop-state">
           <div>
             <span>Состояние сайта</span><b id="shopStatus">Магазин открыт</b>
@@ -337,15 +314,14 @@
         <div class="order">
           <b>Заказ №1041</b><span>AlexCraft · 2 позиции · Готов</span>
         </div>
-        <div class="admin-actions">
-          <button>Добавить товар</button><button>Изменить остатки</button
-          ><button>Обновить цены</button>
-        </div>
+        <div class="admin-actions"><button data-admin-view="products">Добавить товар</button><button data-admin-view="orders">Открыть очередь заказов</button></div>
       </div>
     </aside>
     <div class="notice" id="notice">
       <b id="noticeTitle">Добавлено в корзину</b><span id="noticeText"></span>
     </div>
+    <script src="navigation.js"></script>
+    <script src="products.js"></script>
     <script src="app.js"></script>
   </body>
 </html>

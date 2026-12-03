@@ -1,30 +1,158 @@
 <!doctype html>
 <html lang="ru">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width,initial-scale=1">
-  <title>Каталог — BolvanShop</title>
-  <script>document.documentElement.dataset.theme=localStorage.getItem("bolvanshop-theme")||"dark";</script>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;600;700;800&family=Press+Start+2P&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css">
-</head>
-<body>
-  <header class="topbar">
-    <a class="logo" href="index.html"><img src="assets/logo.jpg" alt="Логотип BolvanShop"><span><b>BolvanShop</b></span></a>
-    <nav><a href="catalog.html">Каталог</a><a href="index.html#how">Как купить</a><a href="index.html#reviews">Отзывы</a></nav>
-    <div class="top-actions"><a class="header-button return-button" href="index.html">Вернуться в магазин</a><button class="cart-button" id="cartOpen">Корзина <b id="cartCount">0</b></button><button class="theme-button" id="themeToggle" aria-label="Переключить тему"><span aria-hidden="true"></span></button></div>
-  </header>
-  <main class="catalog-page shell">
-    <div class="catalog-breadcrumb"><a href="index.html">Главная</a><span>/</span><b>Каталог</b></div>
-    <header class="catalog-page-head"><div><span>20 товаров в 10 категориях</span><h1>Полный каталог</h1><p>Все доступные предметы в одном месте. Используй поиск, категории и сортировку, чтобы быстрее собрать заказ.</p></div><div class="catalog-note"><b>АР</b><span>Алмазная руда — внутриигровая валюта магазина</span></div></header>
-    <div class="catalog-toolbar"><label class="search"><span>Поиск</span><input id="catalogSearch" type="search" placeholder="Название товара"></label></div>
-    <div class="catalog-layout"><aside class="category-sidebar"><div class="sort-panel"><span>Сортировка</span><div class="sort-picker"><button id="sortToggle" type="button" aria-expanded="false"><span id="sortLabel">Сначала популярные</span><i></i></button><div class="sort-menu" id="sortMenu"><button class="active" data-sort="popular">Сначала популярные</button><button data-sort="price-asc">Сначала дешевле</button><button data-sort="price-desc">Сначала дороже</button><button data-sort="stock">Больше в наличии</button></div></div></div><b>Категории</b><div id="catalogCategories"></div><label class="stock-only"><input type="checkbox" id="stockOnly"><span class="stock-check" aria-hidden="true"></span><span><b>Только в наличии</b></span></label></aside><section><div class="catalog-result-head"><b id="resultCount"></b><button id="resetFilters">Сбросить фильтры</button></div><div class="product-list" id="catalogGrid"></div><div class="empty" id="catalogEmpty"><b>Ничего не найдено</b><span>Попробуй изменить фильтры или запрос.</span></div></section></div>
-  </main>
-  <aside class="cart" id="cartDrawer" aria-hidden="true"><header><div><small>Сундук покупателя</small><h2>Корзина</h2></div><button class="close" id="cartClose">Закрыть</button></header><p class="cart-help">Нажми на предмет в слоте, чтобы убрать одну штуку.</p><div class="inventory" id="inventory"></div><div class="cart-empty" id="cartEmpty"><b>Сундук пуст</b><span>Добавь товары из каталога</span></div><footer><div class="calculation" id="cartBreakdown"></div><div class="cart-total"><span>Итого</span><b><i id="total">0</i> АР</b></div><p class="item-count"><span>Всего предметов</span><b id="itemCount">0</b></p><button class="button main-button" id="checkout">Перейти к оформлению</button></footer></aside>
-  <dialog id="checkoutModal"><button class="close dialog-close">Закрыть</button><small>Демонстрация</small><h2>Подтверждение заказа</h2><p>Проверь состав корзины и подтверди заказ.</p><label>Ник на сервере<input value="Игрок RassvetCraft"></label><label class="agreement"><input type="checkbox" checked> Я прочитал правила магазина</label><button class="button main-button" id="confirmOrder">Подтвердить демо-заказ</button></dialog>
-  <div class="shade" id="shade"></div><div class="notice" id="notice"><b id="noticeTitle"></b><span id="noticeText"></span></div>
-  <script src="navigation.js"></script><script src="products.js"></script><script src="catalog.js"></script>
-</body>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Каталог — BolvanShop</title>
+    <script>
+      document.documentElement.dataset.theme =
+        localStorage.getItem("bolvanshop-theme") || "dark";
+    </script>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;600;700;800&family=Press+Start+2P&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <header class="topbar">
+      <a class="logo" href="index.html"
+        ><img src="assets/logo.jpg" alt="Логотип BolvanShop" /><span
+          ><b>BolvanShop</b></span
+        ></a
+      >
+      <nav>
+        <a href="catalog.html">Каталог</a><a href="index.html#how">Как купить</a
+        ><a href="index.html#reviews">Отзывы</a>
+      </nav>
+      <div class="top-actions">
+        <a class="header-button return-button" href="index.html"
+          >Вернуться в магазин</a
+        ><button class="cart-button" id="cartOpen">
+          Корзина <b id="cartCount">0</b></button
+        ><button
+          class="theme-button"
+          id="themeToggle"
+          aria-label="Переключить тему"
+        >
+          <span aria-hidden="true"></span>
+        </button>
+      </div>
+    </header>
+    <main class="catalog-page shell">
+      <div class="catalog-breadcrumb">
+        <a href="index.html">Главная</a><span>/</span><b>Каталог</b>
+      </div>
+      <header class="catalog-page-head">
+        <div>
+          <span>20 товаров в 10 категориях</span>
+          <h1>Полный каталог</h1>
+          <p>
+            Все доступные предметы в одном месте. Используй поиск, категории и
+            сортировку, чтобы быстрее собрать заказ.
+          </p>
+        </div>
+        <div class="catalog-note">
+          <b>АР</b><span>Алмазная руда — внутриигровая валюта магазина</span>
+        </div>
+      </header>
+      <div class="catalog-toolbar">
+        <label class="search"
+          ><span>Поиск</span
+          ><input
+            id="catalogSearch"
+            type="search"
+            placeholder="Название товара"
+        /></label>
+      </div>
+      <div class="catalog-layout">
+        <aside class="category-sidebar">
+          <div class="sort-panel">
+            <span>Сортировка</span>
+            <div class="sort-picker">
+              <button id="sortToggle" type="button" aria-expanded="false">
+                <span id="sortLabel">Сначала популярные</span><i></i>
+              </button>
+              <div class="sort-menu" id="sortMenu">
+                <button class="active" data-sort="popular">
+                  Сначала популярные</button
+                ><button data-sort="price-asc">Сначала дешевле</button
+                ><button data-sort="price-desc">Сначала дороже</button
+                ><button data-sort="stock">Больше в наличии</button>
+              </div>
+            </div>
+          </div>
+          <b>Категории</b>
+          <div id="catalogCategories"></div>
+          <label class="stock-only"
+            ><input type="checkbox" id="stockOnly" /><span
+              class="stock-check"
+              aria-hidden="true"
+            ></span
+            ><span><b>Только в наличии</b></span></label
+          >
+        </aside>
+        <section>
+          <div class="catalog-result-head">
+            <b id="resultCount"></b
+            ><button id="resetFilters">Сбросить фильтры</button>
+          </div>
+          <div class="product-list" id="catalogGrid"></div>
+          <div class="empty" id="catalogEmpty">
+            <b>Ничего не найдено</b
+            ><span>Попробуй изменить фильтры или запрос.</span>
+          </div>
+        </section>
+      </div>
+    </main>
+    <aside class="cart" id="cartDrawer" aria-hidden="true">
+      <header>
+        <div>
+          <small>Сундук покупателя</small>
+          <h2>Корзина</h2>
+        </div>
+        <button class="close" id="cartClose">Закрыть</button>
+      </header>
+      <p class="cart-help">
+        Нажми на предмет в слоте, чтобы убрать одну штуку.
+      </p>
+      <div class="inventory" id="inventory"></div>
+      <div class="cart-empty" id="cartEmpty">
+        <b>Сундук пуст</b><span>Добавь товары из каталога</span>
+      </div>
+      <footer>
+        <div class="calculation" id="cartBreakdown"></div>
+        <div class="cart-total">
+          <span>Итого</span><b><i id="total">0</i> АР</b>
+        </div>
+        <p class="item-count">
+          <span>Всего предметов</span><b id="itemCount">0</b>
+        </p>
+        <button class="button main-button" id="checkout">
+          Перейти к оформлению
+        </button>
+      </footer>
+    </aside>
+    <dialog id="checkoutModal">
+      <button class="close dialog-close">Закрыть</button
+      ><small>Демонстрация</small>
+      <h2>Подтверждение заказа</h2>
+      <p>Проверь состав корзины и подтверди заказ.</p>
+      <label>Ник на сервере<input value="Игрок RassvetCraft" /></label
+      ><label class="agreement"
+        ><input type="checkbox" checked /> Я прочитал правила магазина</label
+      ><button class="button main-button" id="confirmOrder">
+        Подтвердить демо-заказ
+      </button>
+    </dialog>
+    <div class="shade" id="shade"></div>
+    <div class="notice" id="notice">
+      <b id="noticeTitle"></b><span id="noticeText"></span>
+    </div>
+    <script src="navigation.js"></script>
+    <script src="products.js"></script>
+    <script src="catalog.js"></script>
+  </body>
 </html>

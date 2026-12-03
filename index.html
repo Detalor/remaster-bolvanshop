@@ -58,7 +58,7 @@
             подготовлю заказ на сервере и сообщу о готовности через Telegram.
           </p>
           <div class="hero-actions">
-            <a class="button main-button" href="#catalog">Открыть каталог</a
+            <a class="button main-button" href="catalog.html">Открыть каталог</a
             ><button class="button plain-button" id="howOpen">
               Как всё работает
             </button>
@@ -276,6 +276,44 @@
         Уже зарегистрированы? <button id="showLogin">Войти</button>
       </p>
     </dialog>
+    <dialog class="add-product-modal" id="addProductModal">
+      <header class="add-product-head">
+        <div><small>Новая позиция</small><h2>Добавить товар</h2></div>
+        <button class="close dialog-close" type="button">Закрыть</button>
+      </header>
+      <form id="addProductForm">
+        <div class="add-product-layout">
+          <section class="product-image-editor">
+            <div class="preview-label"><b>Предпросмотр карточки</b><span>Наведи курсор, чтобы увидеть анимацию</span></div>
+            <article class="product new-product-card" id="newProductCard">
+              <div class="product-visual preview-empty" id="newProductVisual"><img id="newProductPreview" alt="Предпросмотр предмета"></div>
+              <div class="product-info"><small id="previewCategory">Редкости</small><h3 id="previewName">Название товара</h3><span class="availability" id="previewStock">В наличии: 0</span><div class="product-bottom"><div class="price"><b id="previewPrice">1 АР</b><span id="previewPack">за 1 шт.</span></div><button class="add" type="button" tabindex="-1">В корзину</button></div></div>
+            </article>
+            <label class="image-upload">Изображение предмета<input id="newProductImage" type="file" accept="image/png,image/jpeg,image/webp" required><span>Загрузить предмет</span></label>
+            <small>Загрузи только изображение предмета. Рамку, фон карточки и анимацию сайт добавит автоматически. Лучше всего подойдёт квадратный PNG с прозрачным фоном.</small>
+          </section>
+          <section class="add-product-fields">
+            <label>Название товара<input name="name" required maxlength="60" placeholder="Например, Трезубец"></label>
+            <div class="form-pair"><label>Категория<select name="cat" id="newProductCategory"></select></label><label>Цена, АР<input name="price" required type="number" min="1" value="1"></label></div>
+            <div class="form-pair"><label>Остаток<input name="stock" required type="number" min="0" value="0"></label><label>Количество в наборе<input name="pack" required type="number" min="1" value="1"></label></div>
+            <label>Единица измерения<input name="measure" required value="шт." placeholder="шт., стак, комплект"></label>
+            <label>Описание для администратора<textarea name="description" placeholder="Особенности цены, подготовки или выдачи"></textarea></label>
+            <label class="settings-check product-sale-check"><input name="enabled" type="checkbox" checked><span><b>Сразу включить продажу</b><small>Если отключить, товар сохранится как черновик.</small></span></label>
+          </section>
+        </div>
+        <footer class="add-product-actions"><button class="button plain-button dialog-close" type="button">Отмена</button><button class="button main-button" type="submit">Добавить товар</button></footer>
+      </form>
+    </dialog>
+    <dialog class="order-confirm-modal" id="orderConfirmModal">
+      <button class="close dialog-close">Закрыть</button>
+      <small>Подтверждение</small>
+      <h2>Вы подтверждаете выполнение заказа?</h2>
+      <div id="orderConfirmDetails"></div>
+      <div class="confirm-actions">
+        <button class="button plain-button dialog-close" type="button">Отмена</button>
+        <button class="button main-button" id="confirmOrderStatus" type="button">Подтвердить и уведомить</button>
+      </div>
+    </dialog>
     <aside class="admin" id="adminPanel" aria-hidden="true">
       <header>
         <div>
@@ -323,5 +361,6 @@
     <script src="navigation.js"></script>
     <script src="products.js"></script>
     <script src="app.js"></script>
+    <script src="admin-panel.js"></script>
   </body>
 </html>

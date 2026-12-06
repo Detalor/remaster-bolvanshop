@@ -294,7 +294,13 @@ $("#themeToggle").onclick = () => {
 };
 function openLogin() {
   closePanels();
-  showDialog("#loginModal");
+  const username = localStorage.getItem("bolvanshop-username");
+  if (username && BolvanAPI.token()) {
+    $("#accountUsername").textContent = username;
+    showDialog("#accountModal");
+  } else {
+    showDialog("#loginModal");
+  }
 }
 function openRegister() {
   $("#loginModal").close();
@@ -307,23 +313,65 @@ $("#showLogin").onclick = () => {
   $("#registerModal").close();
   showDialog("#loginModal");
 };
-$("#telegramCode").onclick = () =>
-  notice("Код запрошен", "В рабочей версии бот отправит его в Telegram");
-$$(".account-submit").forEach(
-  (b) =>
-    (b.onclick = () =>
-      notice("Демонстрационный режим", "Авторизация пока не подключена")),
-);
+$("#logoutButton").onclick = async () => {
+  try { await BolvanAPI.logout(); } catch (_) {
+    localStorage.removeItem("bolvanshop-auth-token");
+    localStorage.removeItem("bolvanshop-username");
+  }
+  $("#accountModal").close();
+  syncScrollLock();
+  $("#authOpen").textContent = "Войти";
+  $("#mobileAuth").textContent = "Войти в аккаунт";
+  notice("Вы вышли", "Сессия аккаунта завершена");
+};
+$("#telegramCode").onclick = () => {
+  const nick = $("#registerModal input[autocomplete='username']").value.trim();
+  notice("Получение кода", nick ? `Откройте Telegram-бота и отправьте: /register ${nick}` : "Сначала укажите игровой ник");
+};
+$("#loginModal .account-submit").onclick = async () => {
+  const username = $("#loginModal input[autocomplete='username']").value.trim();
+  const password = $("#loginModal input[type='password']").value;
+  try {
+    const result = await BolvanAPI.login(username, password);
+    BolvanAPI.saveSession(result, username);
+    $("#loginModal").close(); syncScrollLock();
+    $("#authOpen").textContent = username;
+    $("#mobileAuth").textContent = `Аккаунт: ${username}`;
+    notice("Вход выполнен", `Добро пожаловать, ${username}`);
+  } catch (error) { notice("Не удалось войти", error.message); }
+};
+$("#registerModal .account-submit").onclick = async () => {
+  const username = $("#registerModal input[autocomplete='username']").value.trim();
+  const password = $("#registerModal input[type='password']").value;
+  const code = $("#registerModal input[inputmode='numeric']").value.trim();
+  try {
+    await BolvanAPI.register(username, password, code);
+    $("#registerModal").close(); showDialog("#loginModal");
+    $("#loginModal input[autocomplete='username']").value = username;
+    notice("Аккаунт создан", "Теперь войдите с новым паролем");
+  } catch (error) { notice("Ошибка регистрации", error.message); }
+};
 $("#burgerOpen").onclick = () => openPanel("#mobileMenu");
 $("#burgerClose").onclick = closePanels;
 $$("#mobileMenu nav a").forEach((a) => (a.onclick = closePanels));
-$("#mobileAdmin").onclick = () => openPanel("#adminPanel");
+async function openAdminPanel() {
+  try {
+    await BolvanAPI.admin('/me');
+    if (window.loadLiveAdminData) await window.loadLiveAdminData();
+    openPanel("#adminPanel");
+  } catch (error) {
+    closePanels();
+    if (!BolvanAPI.token()) openLogin();
+    notice("Нет доступа к управлению", error.message);
+  }
+}
+$("#mobileAdmin").onclick = openAdminPanel;
 $("#search").oninput = (e) => {
   query = e.target.value.trim().toLowerCase();
   render();
 };
 $("#cartOpen").onclick = () => openPanel("#cartDrawer");
-$("#adminOpen").onclick = () => openPanel("#adminPanel");
+$("#adminOpen").onclick = openAdminPanel;
 $("#cartClose").onclick = closePanels;
 $("#adminClose").onclick = closePanels;
 $("#shade").onclick = closePanels;
@@ -341,13 +389,15 @@ $("#checkout").onclick = () => {
   closePanels();
   showDialog("#checkoutModal");
 };
-$("#confirmOrder").onclick = () => {
-  $("#checkoutModal").close();
-  syncScrollLock();
-  cart = [];
-  updateCart();
-  refreshProductCards();
-  notice("Демо-заказ оформлен", "Никакие данные не были отправлены");
+$("#confirmOrder").onclick = async () => {
+  if (!BolvanAPI.token()) return notice("Нужен вход", "Войдите в аккаунт перед оформлением заказа");
+  if (!$("#checkoutModal .agreement input")?.checked) return notice("Подтвердите правила", "Без согласия заказ оформить нельзя");
+  try {
+    const result = await BolvanAPI.order(cart.map((item) => ({ productId: item.apiId || String(item.id), variantId: item.variantId || null, quantity: item.qty })));
+    $("#checkoutModal").close(); syncScrollLock();
+    cart = []; updateCart(); refreshProductCards();
+    notice(`Заказ №${result.orderId} оформлен`, `Сумма: ${result.totalAmount} АР`);
+  } catch (error) { notice("Не удалось оформить заказ", error.message); }
 };
 $("#maintenance").onchange = (e) => {
   const s = $("#shopStatus");
@@ -482,3 +532,15 @@ async function showAdminView(view) {
 categories();
 render();
 updateCart();
+BolvanAPI.products().then((rows) => {
+  const live = BolvanAPI.normalizeProducts(rows);
+  products.splice(0, products.length, ...live);
+  cart = cart.filter((item) => products.some((p) => p.apiId === item.apiId || p.id === item.id));
+  categories(); render(false); updateCart();
+}).catch((error) => notice("Каталог временно недоступен", error.message));
+const savedUsername = localStorage.getItem("bolvanshop-username");
+if (savedUsername) {
+  $("#authOpen").textContent = savedUsername;
+  $("#mobileAuth").textContent = `Аккаунт: ${savedUsername}`;
+}
+if (location.hash === "#login" && !savedUsername) openLogin();

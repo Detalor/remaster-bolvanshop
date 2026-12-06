@@ -260,33 +260,28 @@ function bindAdminActions() {
   );
   $$("[data-toggle-sale]").forEach(
     (b) =>
-      (b.onclick = () => {
+      (b.onclick = async () => {
         const id = +b.dataset.toggleSale;
-        adminState.productEnabled[id] = !adminState.productEnabled[id];
-        showAdminView("products");
-        notice(
-          adminState.productEnabled[id]
-            ? "Продажа включена"
-            : "Продажа отключена",
-          products.find((p) => p.id === id).name,
-        );
+        const product = products.find((p) => p.id === id);
+        try {
+          const result = await BolvanAPI.admin(`/products/${encodeURIComponent(product.apiId)}/toggle`, { method: "PATCH" });
+          adminState.productEnabled[id] = Boolean(result.is_active);
+          showAdminView("products");
+          notice(adminState.productEnabled[id] ? "Продажа включена" : "Продажа отключена", product.name);
+        } catch (error) { notice("Ошибка", error.message); }
       }),
   );
   const form = $("#productForm");
   if (form)
-    form.onsubmit = (e) => {
+    form.onsubmit = async (e) => {
       e.preventDefault();
       const p = products.find((x) => x.id === +form.dataset.productId),
         d = new FormData(form);
-      p.name = d.get("name");
-      p.cat = d.get("cat");
-      p.price = +d.get("price");
-      p.stock = +d.get("stock");
-      p.pack = +d.get("pack");
-      p.measure = d.get("measure");
-      refreshProductCards();
-      showAdminView("products");
-      notice("Товар обновлён", p.name);
+      try {
+        await BolvanAPI.admin(`/products/${encodeURIComponent(p.apiId)}`, { method: "PATCH", body: { name: d.get("name"), image: p.img.replace(/^\//, ""), category: p.serverCategory || "simple", price: +d.get("price"), stock: +d.get("stock"), pack_size: +d.get("pack") } });
+        p.name = d.get("name"); p.cat = d.get("cat"); p.price = +d.get("price"); p.stock = +d.get("stock"); p.pack = +d.get("pack"); p.measure = d.get("measure");
+        refreshProductCards(); showAdminView("products"); notice("Товар обновлён", p.name);
+      } catch (error) { notice("Ошибка сохранения", error.message); }
     };
   const add = $("#newProduct");
   if (add) add.onclick = () => openAddProductModal();
@@ -327,8 +322,12 @@ function bindAdminActions() {
       notice("Настройки сохранены", "Параметры применены в прототипе");
     };
 }
-$("#confirmOrderStatus").onclick = () => {
+$("#confirmOrderStatus").onclick = async () => {
   if (!pendingOrderUpdate) return;
+  const statuses = { "Не готов": "pending", "Ожидает": "confirmed", "Готово": "completed", "Отменён": "cancelled", "Штраф": "penalty_pending" };
+  try {
+    await BolvanAPI.admin(`/orders/${pendingOrderUpdate.o.id}/status`, { method: "PATCH", body: { status: statuses[pendingOrderUpdate.status], cell_number: pendingOrderUpdate.cell ? Number(String(pendingOrderUpdate.cell).replace(/\D/g, "")) : null } });
+  } catch (error) { notice("Ошибка обновления", error.message); return; }
   Object.assign(pendingOrderUpdate.o, {
     status: pendingOrderUpdate.status,
     cell: pendingOrderUpdate.cell,
@@ -392,20 +391,26 @@ $("#newProductImage").onchange = (e) => {
   $("#newProductPreview").src = newProductImageUrl;
   $("#newProductVisual").classList.remove("preview-empty");
 };
-$("#addProductForm").onsubmit = (e) => {
+$("#addProductForm").onsubmit = async (e) => {
   e.preventDefault();
   const data = new FormData(e.currentTarget),
     id = Math.max(...products.map((p) => p.id)) + 1,
+    apiId = `${String(data.get("name")).toLowerCase().replace(/[^a-zа-яё0-9]+/giu, "_").replace(/^_|_$/g, "")}_${Date.now().toString(36)}`,
     newProduct = {
       id,
+      apiId,
+      serverCategory: "simple",
       name: data.get("name").trim(),
       cat: data.get("cat"),
       price: +data.get("price"),
       stock: +data.get("stock"),
       pack: +data.get("pack"),
       measure: data.get("measure").trim(),
-      img: newProductImageUrl,
+      img: newProductImageUrl || "/assets/item-frame.png",
     };
+  try {
+    await BolvanAPI.admin('/products', { method: 'POST', body: { id: apiId, name: newProduct.name, image: 'assets/item-frame.png', price: newProduct.price, stock: newProduct.stock, category: 'simple', pack_size: newProduct.pack } });
+  } catch (error) { notice("Ошибка добавления", error.message); return; }
   products.push(newProduct);
   adminState.productEnabled[id] = data.get("enabled") === "on";
   adminState.selectedProduct = id;
@@ -417,3 +422,13 @@ $("#addProductForm").onsubmit = (e) => {
   notice("Товар добавлен", newProduct.name);
 };
 showAdminView("dashboard");
+
+window.loadLiveAdminData = async () => {
+  const [orders, users] = await Promise.all([BolvanAPI.admin('/orders'), BolvanAPI.admin('/users')]);
+  const userMap = new Map(users.map((u) => [u.id, u]));
+  const statusMap = { pending: "Не готов", confirmed: "Ожидает", completed: "Готово", cancelled: "Отменён", penalty_pending: "Штраф" };
+  adminOrders.splice(0, adminOrders.length, ...orders.map((o) => ({ id: Number(o.id), nick: userMap.get(o.user_id)?.username || `Пользователь #${o.user_id}`, time: new Date(`${o.created_at}Z`).toLocaleString('ru-RU'), total: Number(o.total_price), status: statusMap[o.status] || o.status, cell: o.cell_number ? String(o.cell_number) : "", comment: o.cancel_reason || "", items: (o.items || []).map((i) => `${i.name} ×${i.quantity}`) })));
+  adminCustomers.splice(0, adminCustomers.length, ...users.map((u) => { const own = orders.filter((o) => o.user_id === u.id); const total = own.reduce((sum, o) => sum + Number(o.total_price || 0), 0); return { id: Number(u.id), nick: u.username, orders: own.length, total, last: own[0]?.created_at || "Нет заказов", status: u.is_blocked ? "Ограничен" : "Активен", blocked: Boolean(u.is_blocked), note: "", history: own.slice(0, 5).map((o) => `№${o.id} · ${o.total_price} АР · ${statusMap[o.status] || o.status}`) }; }));
+  adminState.selectedCustomer = adminCustomers[0]?.id || 0;
+  await showAdminView("dashboard");
+};

@@ -193,14 +193,44 @@ $$(".dialog-close").forEach(
       document.body.classList.remove("scroll-locked");
     }),
 );
-$("#confirmOrder").onclick = () => {
-  $("#checkoutModal").close();
+const savedUsername = localStorage.getItem("bolvanshop-username");
+if (savedUsername && BolvanAPI.token()) $("#authOpen").textContent = savedUsername;
+$("#authOpen").onclick = () => {
+  const username = localStorage.getItem("bolvanshop-username");
+  if (!username || !BolvanAPI.token()) {
+    window.location.href = "index.html#login";
+    return;
+  }
+  $("#accountUsername").textContent = username;
+  $("#accountModal").showModal();
+  document.body.classList.add("scroll-locked");
+};
+$("#logoutButton").onclick = async () => {
+  try { await BolvanAPI.logout(); } catch (_) {
+    localStorage.removeItem("bolvanshop-auth-token");
+    localStorage.removeItem("bolvanshop-username");
+  }
+  $("#accountModal").close();
   document.body.classList.remove("scroll-locked");
-  cart = [];
-  localStorage.setItem("bolvanshop-cart", "[]");
-  updateCart();
-  render();
+  $("#authOpen").textContent = "Войти";
+  showNotice("Вы вышли", "Сессия аккаунта завершена");
+};
+$("#confirmOrder").onclick = async () => {
+  if (!BolvanAPI.token()) return showNotice("Нужен вход", "Войдите на главной странице, затем вернитесь к оформлению");
+  if (!$("#checkoutModal .agreement input")?.checked) return showNotice("Подтвердите правила", "Без согласия заказ оформить нельзя");
+  try {
+    const result = await BolvanAPI.order(cart.map((item) => ({ productId: item.apiId || String(item.id), variantId: item.variantId || null, quantity: item.qty })));
+    $("#checkoutModal").close(); document.body.classList.remove("scroll-locked");
+    cart = []; localStorage.setItem("bolvanshop-cart", "[]"); updateCart(); render(false);
+    showNotice(`Заказ №${result.orderId} оформлен`, `Сумма: ${result.totalAmount} АР`);
+  } catch (error) { showNotice("Не удалось оформить заказ", error.message); }
 };
 renderCategories();
 render();
 updateCart();
+BolvanAPI.products().then((rows) => {
+  const live = BolvanAPI.normalizeProducts(rows);
+  products.splice(0, products.length, ...live);
+  cart = cart.filter((item) => products.some((p) => p.apiId === item.apiId || p.id === item.id));
+  renderCategories(); render(false); updateCart();
+}).catch((error) => showNotice("Каталог временно недоступен", error.message));

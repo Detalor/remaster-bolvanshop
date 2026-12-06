@@ -28,6 +28,7 @@
         ><a href="index.html#reviews">Отзывы</a>
       </nav>
       <div class="top-actions">
+        <button class="header-button" id="authOpen">Войти</button>
         <a class="header-button return-button" href="index.html"
           >Вернуться в магазин</a
         ><button class="cart-button" id="cartOpen">
@@ -147,11 +148,19 @@
         Подтвердить демо-заказ
       </button>
     </dialog>
+    <dialog class="account-modal" id="accountModal">
+      <button class="close dialog-close">Закрыть</button>
+      <small>Аккаунт BolvanShop</small>
+      <h2 id="accountUsername">Профиль</h2>
+      <p>Вы вошли в аккаунт. Заказы, оформленные сейчас, будут привязаны к нему.</p>
+      <button class="button main-button" id="logoutButton">Выйти из аккаунта</button>
+    </dialog>
     <div class="shade" id="shade"></div>
     <div class="notice" id="notice">
       <b id="noticeTitle"></b><span id="noticeText"></span>
     </div>
     <script src="navigation.js"></script>
+    <script src="api-client.js"></script>
     <script src="products.js"></script>
     <script src="catalog.js"></script>
   </body>

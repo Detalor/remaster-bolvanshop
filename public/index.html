@@ -246,6 +246,13 @@
         Нет аккаунта? <button id="showRegister">Зарегистрироваться</button>
       </p>
     </dialog>
+    <dialog class="account-modal" id="accountModal">
+      <button class="close dialog-close">Закрыть</button>
+      <small>Аккаунт BolvanShop</small>
+      <h2 id="accountUsername">Профиль</h2>
+      <p>Вы вошли в аккаунт. Заказы, оформленные сейчас, будут привязаны к нему.</p>
+      <button class="button main-button" id="logoutButton">Выйти из аккаунта</button>
+    </dialog>
     <dialog class="account-modal" id="registerModal">
       <button class="close dialog-close">Закрыть</button
       ><small>Аккаунт BolvanShop</small>
@@ -359,6 +366,7 @@
       <b id="noticeTitle">Добавлено в корзину</b><span id="noticeText"></span>
     </div>
     <script src="navigation.js"></script>
+    <script src="api-client.js"></script>
     <script src="products.js"></script>
     <script src="app.js"></script>
     <script src="admin-panel.js"></script>

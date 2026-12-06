@@ -1,0 +1,9 @@
+.env
+.env.local
+data/*.db
+data/*.db-shm
+data/*.db-wal
+node_modules/
+npm-debug.log*
+coverage/
+work/

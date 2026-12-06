@@ -7,6 +7,7 @@ const { Bot, InlineKeyboard, InputFile } = require('grammy');
 
 const app = express();
 const PORT = Number(process.env.PORT || 22008);
+const PID_FILE = path.join(__dirname, 'data', `server-${PORT}.pid`);
 
 const STATUS_RU = {
   pending: 'Ожидает подтверждения',
@@ -87,6 +88,8 @@ db.exec(`
     name TEXT NOT NULL,
     stock INTEGER DEFAULT 0,
     price_override INTEGER DEFAULT 4,
+    image TEXT,
+    is_active INTEGER NOT NULL DEFAULT 1,
     FOREIGN KEY (product_id) REFERENCES products(id)
   );
 
@@ -132,6 +135,19 @@ db.exec(`
       FOREIGN KEY (user_id) REFERENCES users(id)
   );
 
+  CREATE TABLE IF NOT EXISTS shop_settings (
+    id INTEGER PRIMARY KEY CHECK (id = 1),
+    shop_name TEXT NOT NULL DEFAULT 'BolvanShop',
+    contact TEXT NOT NULL DEFAULT '@detalor',
+    maintenance INTEGER NOT NULL DEFAULT 0,
+    storage_days INTEGER NOT NULL DEFAULT 7,
+    min_order INTEGER NOT NULL DEFAULT 1,
+    low_stock_threshold INTEGER NOT NULL DEFAULT 5,
+    maintenance_message TEXT NOT NULL DEFAULT 'Магазин временно закрыт. Уже оформленные заказы будут выданы по плану.'
+  );
+
+  INSERT OR IGNORE INTO shop_settings (id) VALUES (1);
+
   INSERT OR IGNORE INTO products (id, name, image, price, stock, category) VALUES
   ('enchanted_book', 'Зачарованные книги', 'images/enchanted-book.png', 4, NULL, 'books'),
   ('netherite_ingot', 'Незеритовый слиток', 'images/netherite-ingot.png', 18, 50, 'simple'),
@@ -163,6 +179,27 @@ db.exec(`
   ('template_chief', 'templates', 'Вождь', 5, 8);
 `);
 
+db.exec(`
+  UPDATE products SET image = CASE id
+    WHEN 'enchanted_book' THEN 'assets/item-book.png'
+    WHEN 'netherite_ingot' THEN 'assets/item-netherite.png'
+    WHEN 'totem' THEN 'assets/item-totem.png'
+    WHEN 'elytra' THEN 'assets/item-elytra.png'
+    WHEN 'templates' THEN 'assets/template-netherite-upgrade.png'
+    WHEN 'powder' THEN 'assets/item-gunpowder.png'
+    ELSE image END;
+`);
+try { db.exec(`ALTER TABLE product_variants ADD COLUMN image TEXT;`); } catch {}
+try { db.exec(`ALTER TABLE product_variants ADD COLUMN is_active INTEGER NOT NULL DEFAULT 1;`); } catch {}
+db.exec(`
+  UPDATE product_variants SET image = CASE id
+    WHEN 'template_netherite_upgrade' THEN 'assets/template-netherite-upgrade.png'
+    WHEN 'template_debris' THEN 'assets/template-debris.png'
+    WHEN 'template_chief' THEN 'assets/template-chief.png'
+    ELSE image END
+  WHERE product_id = 'templates';
+`);
+
 try {
   db.exec(`ALTER TABLE orders ADD COLUMN updated_at TEXT DEFAULT (datetime('now'));`);
 } catch (e) {
@@ -174,6 +211,7 @@ try {
 } catch (e) {
   // Колонка уже существует — игнорируем
 }
+try { db.exec(`ALTER TABLE users ADD COLUMN admin_note TEXT DEFAULT '';`); } catch {}
 
 // ------------------------------------------------------------
 // 3. Вспомогательные функции
@@ -326,7 +364,7 @@ app.use((err, req, res, next) => {
 // ------------------------------------------------------------
 app.get('/api/products', (req, res) => {
   try {
-    const products = db.prepare('SELECT * FROM products WHERE is_active = 1').all();
+    const products = db.prepare('SELECT * FROM products').all();
     const result = products.map(p => {
       if (p.category === 'books' || p.category === 'templates') {
         p.variants = db.prepare('SELECT * FROM product_variants WHERE product_id = ?').all(p.id);
@@ -337,6 +375,11 @@ app.get('/api/products', (req, res) => {
   } catch (e) {
     res.status(500).json({ error: e.message });
   }
+});
+
+app.get('/api/settings', (req, res) => {
+  const row = db.prepare('SELECT shop_name, contact, maintenance, maintenance_message FROM shop_settings WHERE id = 1').get();
+  res.json(row);
 });
 
 app.post('/api/register', async (req, res) => {
@@ -420,6 +463,7 @@ app.get('/api/profile', authUser, (req, res) => {
     telegram_username: null,
     created_at: user.created_at,
     is_blocked: user.is_blocked,
+    is_admin: config.admin_usernames.includes(user.username.toLowerCase()),
     orders
   });
 });
@@ -465,6 +509,8 @@ function consolidateItems(items) {
 }
 
 app.post('/api/orders', authUser, async (req, res) => {
+  const shop = db.prepare('SELECT maintenance, maintenance_message FROM shop_settings WHERE id = 1').get();
+  if (shop?.maintenance) return res.status(503).json({ error: shop.maintenance_message });
   const { items, customerInfo } = req.body;
 
   if (!items || !Array.isArray(items) || items.length === 0) {
@@ -501,7 +547,7 @@ app.post('/api/orders', authUser, async (req, res) => {
             SELECT v.*, p.name as product_title, p.price as base_price 
             FROM product_variants v 
             JOIN products p ON p.id = v.product_id 
-            WHERE v.id = ? AND p.is_active = 1
+            WHERE v.id = ? AND v.is_active = 1 AND p.is_active = 1
           `).get(vId);
 
           if (!variant) {
@@ -541,6 +587,9 @@ app.post('/api/orders', authUser, async (req, res) => {
           name: itemName
         });
       }
+
+      const minimum = Number(db.prepare('SELECT min_order FROM shop_settings WHERE id = 1').get()?.min_order || 0);
+      if (totalAmount < minimum) throw new Error(`Минимальная сумма заказа: ${minimum} АР`);
 
       const userId = req.userId;
 
@@ -649,6 +698,43 @@ app.get('/api/orders', authUser, (req, res) => {
 // 6. Админские API
 // ------------------------------------------------------------
 app.get('/api/admin/me', authAdmin, (req, res) => res.json({ success: true, userId: req.userId || null }));
+app.get('/api/admin/settings', authAdmin, (req, res) => res.json(db.prepare('SELECT * FROM shop_settings WHERE id = 1').get()));
+app.patch('/api/admin/settings', authAdmin, (req, res) => {
+  const shopName = cleanText(req.body.shop_name, 60);
+  const contact = cleanText(req.body.contact, 80);
+  const message = cleanText(req.body.maintenance_message, 500);
+  const maintenance = req.body.maintenance ? 1 : 0;
+  const storageDays = Number(req.body.storage_days);
+  const minOrder = Number(req.body.min_order);
+  const lowStock = Number(req.body.low_stock_threshold);
+  if (!shopName || !contact || !message || !Number.isInteger(storageDays) || storageDays < 1 || storageDays > 90 || !Number.isInteger(minOrder) || minOrder < 0 || minOrder > 1_000_000 || !Number.isInteger(lowStock) || lowStock < 0 || lowStock > 1_000_000) return res.status(400).json({ error: 'Некорректные настройки магазина' });
+  db.prepare(`UPDATE shop_settings SET shop_name=?, contact=?, maintenance=?, storage_days=?, min_order=?, low_stock_threshold=?, maintenance_message=? WHERE id=1`)
+    .run(shopName, contact, maintenance, storageDays, minOrder, lowStock, message);
+  res.json(db.prepare('SELECT * FROM shop_settings WHERE id = 1').get());
+});
+app.get('/api/admin/catalog', authAdmin, (req, res) => {
+  const rows = db.prepare('SELECT * FROM products ORDER BY name').all();
+  for (const product of rows) product.variants = db.prepare('SELECT * FROM product_variants WHERE product_id = ? ORDER BY name').all(product.id);
+  res.json(rows);
+});
+app.post('/api/admin/uploads', authAdmin, express.raw({ type: ['image/png', 'image/jpeg', 'image/webp'], limit: '1mb' }), (req, res) => {
+  if (!Buffer.isBuffer(req.body) || req.body.length < 16) return res.status(400).json({ error: 'Файл изображения пуст или повреждён' });
+  const mime = req.headers['content-type'];
+  const extensions = { 'image/png': 'png', 'image/jpeg': 'jpg', 'image/webp': 'webp' };
+  const extension = extensions[mime];
+  if (!extension) return res.status(415).json({ error: 'Разрешены PNG, JPEG и WebP' });
+  const signatures = {
+    png: req.body.subarray(0, 8).equals(Buffer.from([137,80,78,71,13,10,26,10])),
+    jpg: req.body[0] === 0xff && req.body[1] === 0xd8,
+    webp: req.body.subarray(0, 4).toString() === 'RIFF' && req.body.subarray(8, 12).toString() === 'WEBP'
+  };
+  if (!signatures[extension]) return res.status(400).json({ error: 'Содержимое файла не соответствует его типу' });
+  const directory = path.join(__dirname, 'public', 'uploads');
+  fs.mkdirSync(directory, { recursive: true });
+  const filename = `${crypto.randomUUID()}.${extension}`;
+  fs.writeFileSync(path.join(directory, filename), req.body, { flag: 'wx' });
+  res.status(201).json({ path: `uploads/${filename}` });
+});
 app.get('/api/admin/products', authAdmin, (req, res) => res.json(db.prepare('SELECT * FROM products').all()));
 app.patch('/api/admin/products/:id', authAdmin, (req, res) => {
   const name = cleanText(req.body.name, 80);
@@ -757,9 +843,24 @@ app.patch('/api/admin/variants/:id/stock', authAdmin, (req, res) => {
   db.prepare('UPDATE product_variants SET stock = ? WHERE id = ?').run(req.body.stock, req.params.id);
   res.json({ success: true });
 });
+app.patch('/api/admin/variants/:id/toggle', authAdmin, (req, res) => {
+  const variant = db.prepare('SELECT is_active FROM product_variants WHERE id = ?').get(req.params.id);
+  if (!variant) return res.status(404).json({ error: 'Вариант не найден' });
+  const next = variant.is_active ? 0 : 1;
+  db.prepare('UPDATE product_variants SET is_active = ? WHERE id = ?').run(next, req.params.id);
+  res.json({ is_active: next });
+});
 
 app.get('/api/admin/users', authAdmin, (req, res) => {
-  res.json(db.prepare('SELECT id, username, telegram_id, is_blocked, created_at FROM users').all());
+  res.json(db.prepare('SELECT id, username, telegram_id, is_blocked, admin_note, created_at FROM users').all());
+});
+app.patch('/api/admin/users/:id', authAdmin, (req, res) => {
+  const blocked = req.body.is_blocked ? 1 : 0;
+  const note = cleanText(req.body.admin_note, 1000);
+  const result = db.prepare('UPDATE users SET is_blocked = ?, admin_note = ? WHERE id = ?').run(blocked, note, req.params.id);
+  if (!result.changes) return res.status(404).json({ error: 'Пользователь не найден' });
+  if (blocked) db.prepare('DELETE FROM sessions WHERE user_id = ?').run(req.params.id);
+  res.json({ success: true, is_blocked: blocked, admin_note: note });
 });
 app.get('/api/admin/users/:id', authAdmin, (req, res) => {
   const user = db.prepare('SELECT id, username, telegram_id, is_blocked, created_at FROM users WHERE id = ?').get(req.params.id);
@@ -840,6 +941,17 @@ app.get('/api/admin/stats', authAdmin, (req, res) => {
   const totalOrders = db.prepare('SELECT COUNT(*) AS count FROM orders').get().count;
   const todayOrders = db.prepare("SELECT COUNT(*) AS count FROM orders WHERE date(created_at) = date('now')").get().count;
   const totalRevenue = db.prepare("SELECT COALESCE(SUM(total_price), 0) AS total FROM orders WHERE status IN ('confirmed', 'completed')").get().total;
+  const periodStats = {};
+  const periods = {
+    today: "date(created_at) = date('now')",
+    week: "created_at >= datetime('now', '-7 days')",
+    month: "created_at >= datetime('now', '-30 days')",
+    all: '1 = 1'
+  };
+  for (const [key, where] of Object.entries(periods)) {
+    const row = db.prepare(`SELECT COUNT(*) count, COALESCE(SUM(CASE WHEN status IN ('confirmed','completed') THEN total_price ELSE 0 END),0) revenue FROM orders WHERE ${where}`).get();
+    periodStats[key] = { orders: Number(row.count), revenue: Number(row.revenue), average: row.count ? Math.round(Number(row.revenue) / Number(row.count)) : 0 };
+  }
   
   // Самые популярные товары (по количеству проданных)
   const popularItems = db.prepare(`
@@ -857,6 +969,7 @@ app.get('/api/admin/stats', authAdmin, (req, res) => {
     totalOrders,
     todayOrders,
     totalRevenue,
+    periods: periodStats,
     popularItems
   });
 });
@@ -2260,7 +2373,7 @@ setInterval(() => {
 
 const server = app.listen(PORT, process.env.HOST || '127.0.0.1', () => {
   fs.mkdirSync(path.join(__dirname, 'data'), { recursive: true });
-  fs.writeFileSync(path.join(__dirname, 'data', 'server.pid'), String(process.pid), 'utf8');
+  if (process.env.NODE_ENV !== 'test') fs.writeFileSync(PID_FILE, String(process.pid), 'utf8');
   console.log(`BolvanShop: http://${process.env.HOST || '127.0.0.1'}:${PORT}`);
   console.log(config.bot_token ? 'Telegram-бот запускается…' : 'Telegram-бот отключён: заполните TELEGRAM_BOT_TOKEN в .env');
 });
@@ -2275,7 +2388,7 @@ if (config.bot_token) {
 function shutdown(signal) {
   console.log(`\n${signal}: останавливаем сервер…`);
   server.close(() => {
-    try { fs.unlinkSync(path.join(__dirname, 'data', 'server.pid')); } catch {}
+    if (process.env.NODE_ENV !== 'test') try { fs.unlinkSync(PID_FILE); } catch {}
     db.close();
     process.exit(0);
   });

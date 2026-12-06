@@ -1,3 +1,17 @@
+if (!document.querySelector('#adminPanel')) {
+  document.body.insertAdjacentHTML('beforeend', `
+    <dialog class="add-product-modal" id="addProductModal">
+      <header class="add-product-head"><div><small>Новая позиция</small><h2>Добавить товар</h2></div><button class="close dialog-close" type="button">Закрыть</button></header>
+      <form id="addProductForm"><div class="add-product-layout">
+        <section class="product-image-editor"><div class="preview-label"><b>Предпросмотр карточки</b><span>Рамка добавляется автоматически</span></div><article class="product new-product-card"><div class="product-visual preview-empty" id="newProductVisual"><img id="newProductPreview" alt="Предпросмотр предмета"></div><div class="product-info"><small id="previewCategory">Категория</small><h3 id="previewName">Название товара</h3><span class="availability" id="previewStock">В наличии: 0</span><div class="product-bottom"><div class="price"><b id="previewPrice">1 АР</b><span id="previewPack">за 1 шт.</span></div></div></div></article><label class="image-upload">Изображение предмета<input id="newProductImage" type="file" accept="image/png,image/jpeg,image/webp" required><span>Загрузить предмет</span></label></section>
+        <section class="add-product-fields"><label>Название товара<input name="name" required maxlength="60"></label><div class="form-pair"><label>Категория<select name="cat" id="newProductCategory"></select></label><label>Цена, АР<input name="price" required type="number" min="1" value="1"></label></div><div class="form-pair"><label>Остаток<input name="stock" required type="number" min="0" value="0"></label><label>Количество в наборе<input name="pack" required type="number" min="1" value="1"></label></div><label>Единица измерения<input name="measure" required value="шт."></label><label class="settings-check product-sale-check"><input name="enabled" type="checkbox" checked><span><b>Сразу включить продажу</b></span></label></section>
+      </div><footer class="add-product-actions"><button class="button plain-button dialog-close" type="button">Отмена</button><button class="button main-button" type="submit">Добавить товар</button></footer></form>
+    </dialog>
+    <dialog class="order-confirm-modal" id="orderConfirmModal"><button class="close dialog-close">Закрыть</button><small>Подтверждение</small><h2>Вы подтверждаете изменение заказа?</h2><div id="orderConfirmDetails"></div><div class="confirm-actions"><button class="button plain-button dialog-close" type="button">Отмена</button><button class="button main-button" id="confirmOrderStatus" type="button">Подтвердить и уведомить</button></div></dialog>
+    <aside class="admin" id="adminPanel" aria-hidden="true"><header><div><small>Администрирование</small><h2>Управление магазином</h2></div><button class="close" id="adminClose">Закрыть</button></header><nav class="admin-nav" aria-label="Разделы управления"><button class="active" data-admin-view="dashboard">Обзор</button><button data-admin-view="orders">Заказы</button><button data-admin-view="products">Товары</button><button data-admin-view="customers">Покупатели</button><button data-admin-view="settings">Настройки</button></nav><div class="admin-body" id="adminBody"></div></aside>
+  `);
+}
+
 const adminState = {
   maintenance: false,
   period: "today",
@@ -5,6 +19,11 @@ const adminState = {
   selectedProduct: products[0].id,
   selectedCustomer: 1,
   productEnabled: Object.fromEntries(products.map((p) => [p.id, true])),
+};
+let adminSettings = {
+  shop_name: "BolvanShop", contact: "@detalor", maintenance: 0,
+  storage_days: 7, min_order: 1, low_stock_threshold: 5,
+  maintenance_message: "Магазин временно закрыт. Уже оформленные заказы будут выданы по плану.",
 };
 const adminOrders = [
   {
@@ -191,7 +210,7 @@ function customersTemplate() {
   return `<div class="admin-view-head"><div><small>Клиентская база</small><h3>Покупатели</h3></div><input class="admin-search" id="customerSearch" placeholder="Найти по нику"></div><div class="customer-layout"><div class="customer-list" id="customerList">${adminCustomers.map((x) => `<button data-customer="${x.id}" class="${x.id === c.id ? "active" : ""}"><span><b>${x.nick}</b><small>${x.orders} заказов · ${x.total} АР</small></span><em class="${x.blocked ? "blocked" : ""}">${x.blocked ? "Ограничен" : x.status}</em></button>`).join("")}</div><section class="customer-profile"><header><div><small>Карточка покупателя</small><h3>${c.nick}</h3></div><span>Последний заказ: ${c.last}</span></header><div class="customer-metrics"><div><span>Заказов</span><b>${c.orders}</b></div><div><span>Потрачено</span><b>${c.total} АР</b></div><div><span>Средний чек</span><b>${Math.round(c.total / c.orders)} АР</b></div></div><div class="customer-history"><b>История заказов</b>${c.history.map((h) => `<p>${h}</p>`).join("")}</div><label>Внутренняя заметка<textarea id="customerNote" placeholder="Покупатель её не увидит">${esc(c.note)}</textarea></label><label class="customer-access"><span><b>Разрешить оформление заказов</b><small>Отключите при нарушении правил</small></span><input id="customerAccess" type="checkbox" ${c.blocked ? "" : "checked"}></label><button class="admin-primary" id="saveCustomer">Сохранить карточку</button></section></div>`;
 }
 function settingsTemplate() {
-  return `<div class="admin-view-head"><div><small>Магазин и уведомления</small><h3>Настройки</h3></div><span class="settings-saved">Локальный прототип</span></div><form class="admin-form settings-form"><section class="settings-section"><div><small>Основное</small><h4>Данные магазина</h4></div><div class="settings-fields"><label>Название магазина<input value="BolvanShop"></label><label>Контакт в Telegram<input value="@detalor"></label></div></section><section class="settings-section"><div><small>Заказы</small><h4>Правила получения</h4></div><div class="settings-fields"><div class="form-pair"><label>Срок хранения, дней<input type="number" value="7"></label><label>Минимальная сумма, АР<input type="number" value="1"></label></div><div class="form-pair"><label>Порог низкого остатка<input type="number" value="5"></label><label>Формат ячейки<input value="A-07"></label></div><label>Сообщение при технических работах<textarea>Магазин временно закрыт. Уже оформленные заказы будут выданы по плану.</textarea></label></div></section><section class="settings-section"><div><small>Автоматизация</small><h4>Напоминания</h4></div><div class="settings-fields"><label class="settings-check"><input type="checkbox" checked><span><b>Напомнить о готовом заказе</b><small>Повторно через 3 дня</small></span></label><label class="settings-check"><input type="checkbox" checked><span><b>Предупреждать о низком остатке</b><small>При достижении заданного порога</small></span></label><label class="settings-check"><input type="checkbox"><span><b>Тихий режим ночью</b><small>Не уведомлять с 00:00 до 08:00</small></span></label></div></section><section class="settings-section"><div><small>Telegram</small><h4>Уведомления владельца</h4></div><div class="settings-fields"><label class="settings-check"><input type="checkbox" checked><span><b>Новый заказ</b><small>Номер, состав и сумма</small></span></label><label class="settings-check"><input type="checkbox" checked><span><b>Изменение статуса</b><small>Журнал отправленных уведомлений</small></span></label></div></section><button class="admin-primary settings-submit">Сохранить настройки</button></form>`;
+  return `<div class="admin-view-head"><div><small>Магазин и заказы</small><h3>Настройки</h3></div><span class="settings-saved">Сохраняются на сервере</span></div><form class="admin-form settings-form"><section class="settings-section"><div><small>Основное</small><h4>Данные магазина</h4></div><div class="settings-fields"><label>Название магазина<input name="shop_name" value="${esc(adminSettings.shop_name)}" required></label><label>Контакт в Telegram<input name="contact" value="${esc(adminSettings.contact)}" required></label></div></section><section class="settings-section"><div><small>Заказы</small><h4>Правила получения</h4></div><div class="settings-fields"><div class="form-pair"><label>Срок хранения, дней<input name="storage_days" type="number" min="1" max="90" value="${adminSettings.storage_days}"></label><label>Минимальная сумма, АР<input name="min_order" type="number" min="0" value="${adminSettings.min_order}"></label></div><label>Порог низкого остатка<input name="low_stock_threshold" type="number" min="0" value="${adminSettings.low_stock_threshold}"></label><label>Сообщение при технических работах<textarea name="maintenance_message" required>${esc(adminSettings.maintenance_message)}</textarea></label></div></section><button class="admin-primary settings-submit">Сохранить настройки</button></form>`;
 }
 const adminTemplates = {
   dashboard: dashboardTemplate,
@@ -200,33 +219,44 @@ const adminTemplates = {
   customers: customersTemplate,
   settings: settingsTemplate,
 };
+async function renderAdminView(view) {
+  const template = adminTemplates[view] || adminTemplates.dashboard;
+  $$(".admin-nav [data-admin-view]").forEach((button) =>
+    button.classList.toggle("active", button.dataset.adminView === view),
+  );
+  const body = $("#adminBody");
+  body.setAttribute("aria-busy", "true");
+  body.innerHTML = template();
+  body.setAttribute("aria-busy", "false");
+  bindAdminActions();
+}
 let pendingOrderUpdate = null;
 function bindAdminActions() {
   $$("[data-admin-view]").forEach(
-    (b) => (b.onclick = () => showAdminView(b.dataset.adminView)),
+    (b) => (b.onclick = () => renderAdminView(b.dataset.adminView)),
   );
   $$("[data-shop-state]").forEach(
     (b) =>
-      (b.onclick = () => {
+      (b.onclick = async () => {
         adminState.maintenance = b.dataset.shopState === "maintenance";
-        showAdminView("dashboard");
-        notice(
-          "Состояние изменено",
-          adminState.maintenance ? "Технические работы" : "Магазин открыт",
-        );
+        try {
+          adminSettings = await BolvanAPI.admin('/settings', { method: 'PATCH', body: { ...adminSettings, maintenance: adminState.maintenance } });
+          await renderAdminView("dashboard");
+          notice("Состояние изменено", adminState.maintenance ? "Технические работы" : "Магазин открыт");
+        } catch (error) { notice("Ошибка", error.message); }
       }),
   );
   const period = $("#summaryPeriod");
   if (period)
     period.onchange = (e) => {
       adminState.period = e.target.value;
-      showAdminView("dashboard");
+      renderAdminView("dashboard");
     };
   $$("[data-order-filter]").forEach(
     (b) =>
       (b.onclick = () => {
         adminState.orderFilter = b.dataset.orderFilter;
-        showAdminView("orders");
+        renderAdminView("orders");
       }),
   );
   $$("[data-save-order]").forEach(
@@ -255,7 +285,7 @@ function bindAdminActions() {
     (b) =>
       (b.onclick = () => {
         adminState.selectedProduct = +b.dataset.editProduct;
-        showAdminView("products");
+        renderAdminView("products");
       }),
   );
   $$("[data-toggle-sale]").forEach(
@@ -264,9 +294,13 @@ function bindAdminActions() {
         const id = +b.dataset.toggleSale;
         const product = products.find((p) => p.id === id);
         try {
-          const result = await BolvanAPI.admin(`/products/${encodeURIComponent(product.apiId)}/toggle`, { method: "PATCH" });
+          const endpoint = product.variantId
+            ? `/variants/${encodeURIComponent(product.variantId)}/toggle`
+            : `/products/${encodeURIComponent(product.apiId)}/toggle`;
+          const result = await BolvanAPI.admin(endpoint, { method: "PATCH" });
+          product.isActive = Boolean(result.is_active);
           adminState.productEnabled[id] = Boolean(result.is_active);
-          showAdminView("products");
+          renderAdminView("products");
           notice(adminState.productEnabled[id] ? "Продажа включена" : "Продажа отключена", product.name);
         } catch (error) { notice("Ошибка", error.message); }
       }),
@@ -280,7 +314,7 @@ function bindAdminActions() {
       try {
         await BolvanAPI.admin(`/products/${encodeURIComponent(p.apiId)}`, { method: "PATCH", body: { name: d.get("name"), image: p.img.replace(/^\//, ""), category: p.serverCategory || "simple", price: +d.get("price"), stock: +d.get("stock"), pack_size: +d.get("pack") } });
         p.name = d.get("name"); p.cat = d.get("cat"); p.price = +d.get("price"); p.stock = +d.get("stock"); p.pack = +d.get("pack"); p.measure = d.get("measure");
-        refreshProductCards(); showAdminView("products"); notice("Товар обновлён", p.name);
+        refreshProductCards(); renderAdminView("products"); notice("Товар обновлён", p.name);
       } catch (error) { notice("Ошибка сохранения", error.message); }
     };
   const add = $("#newProduct");
@@ -289,7 +323,7 @@ function bindAdminActions() {
     (b) =>
       (b.onclick = () => {
         adminState.selectedCustomer = +b.dataset.customer;
-        showAdminView("customers");
+        renderAdminView("customers");
       }),
   );
   const search = $("#customerSearch");
@@ -303,23 +337,28 @@ function bindAdminActions() {
       );
   const save = $("#saveCustomer");
   if (save)
-    save.onclick = () => {
+    save.onclick = async () => {
       const c = adminCustomers.find(
         (x) => x.id === adminState.selectedCustomer,
       );
-      c.note = $("#customerNote").value.trim();
-      c.blocked = !$("#customerAccess").checked;
-      showAdminView("customers");
-      notice(
-        "Карточка сохранена",
-        c.blocked ? "Заказы ограничены" : "Заказы разрешены",
-      );
+      const note = $("#customerNote").value.trim();
+      const blocked = !$("#customerAccess").checked;
+      try {
+        await BolvanAPI.admin(`/users/${c.id}`, { method: 'PATCH', body: { is_blocked: blocked, admin_note: note } });
+        c.note = note; c.blocked = blocked;
+        await renderAdminView("customers");
+        notice("Карточка сохранена", blocked ? "Заказы ограничены" : "Заказы разрешены");
+      } catch (error) { notice("Ошибка", error.message); }
     };
   const settings = $(".settings-form");
   if (settings)
-    settings.onsubmit = (e) => {
+    settings.onsubmit = async (e) => {
       e.preventDefault();
-      notice("Настройки сохранены", "Параметры применены в прототипе");
+      const d = new FormData(settings);
+      try {
+        adminSettings = await BolvanAPI.admin('/settings', { method: 'PATCH', body: { shop_name: d.get('shop_name'), contact: d.get('contact'), maintenance: adminState.maintenance, storage_days: +d.get('storage_days'), min_order: +d.get('min_order'), low_stock_threshold: +d.get('low_stock_threshold'), maintenance_message: d.get('maintenance_message') } });
+        notice("Настройки сохранены", "Параметры применены на сервере");
+      } catch (error) { notice("Ошибка", error.message); }
     };
 }
 $("#confirmOrderStatus").onclick = async () => {
@@ -340,7 +379,7 @@ $("#confirmOrderStatus").onclick = async () => {
     `№${pendingOrderUpdate.o.id}: покупатель будет уведомлён`,
   );
   pendingOrderUpdate = null;
-  showAdminView("orders");
+  renderAdminView("orders");
 };
 let newProductImageUrl = "";
 function openAddProductModal() {
@@ -409,26 +448,55 @@ $("#addProductForm").onsubmit = async (e) => {
       img: newProductImageUrl || "/assets/item-frame.png",
     };
   try {
-    await BolvanAPI.admin('/products', { method: 'POST', body: { id: apiId, name: newProduct.name, image: 'assets/item-frame.png', price: newProduct.price, stock: newProduct.stock, category: 'simple', pack_size: newProduct.pack } });
+    const file = $("#newProductImage").files[0];
+    const uploaded = file ? await BolvanAPI.upload(file) : { path: 'assets/item-frame.png' };
+    newProduct.img = `/${uploaded.path}`;
+    await BolvanAPI.admin('/products', { method: 'POST', body: { id: apiId, name: newProduct.name, image: uploaded.path, price: newProduct.price, stock: newProduct.stock, category: 'simple', pack_size: newProduct.pack } });
   } catch (error) { notice("Ошибка добавления", error.message); return; }
   products.push(newProduct);
   adminState.productEnabled[id] = data.get("enabled") === "on";
   adminState.selectedProduct = id;
   $("#addProductModal").close();
   syncScrollLock();
-  categories();
+  if (typeof renderCategories === "function") renderCategories();
+  else categories();
   refreshProductCards();
-  showAdminView("products");
+  renderAdminView("products");
   notice("Товар добавлен", newProduct.name);
 };
-showAdminView("dashboard");
+renderAdminView("dashboard");
 
 window.loadLiveAdminData = async () => {
-  const [orders, users] = await Promise.all([BolvanAPI.admin('/orders'), BolvanAPI.admin('/users')]);
+  const [orders, users, stats, settings, catalog] = await Promise.all([BolvanAPI.admin('/orders'), BolvanAPI.admin('/users'), BolvanAPI.admin('/stats'), BolvanAPI.admin('/settings'), BolvanAPI.admin('/catalog')]);
+  adminSettings = settings;
+  adminState.maintenance = Boolean(settings.maintenance);
+  for (const [key, labels] of Object.entries({ today: ['сегодня', 'За текущий день'], week: ['за неделю', 'Последние 7 дней'], month: ['за месяц', 'Последние 30 дней'], all: ['за всё время', 'С момента открытия магазина'] })) {
+    const period = stats.periods?.[key] || { orders: 0, revenue: 0, average: 0 };
+    summaryData[key] = [labels[0], period.orders, period.revenue, period.average, labels[1]];
+  }
+  const liveProducts = BolvanAPI.normalizeProducts(catalog);
+  products.splice(0, products.length, ...liveProducts);
+  adminState.productEnabled = Object.fromEntries(liveProducts.map((p) => [p.id, p.isActive]));
+  adminState.selectedProduct = liveProducts[0]?.id || 0;
   const userMap = new Map(users.map((u) => [u.id, u]));
   const statusMap = { pending: "Не готов", confirmed: "Ожидает", completed: "Готово", cancelled: "Отменён", penalty_pending: "Штраф" };
   adminOrders.splice(0, adminOrders.length, ...orders.map((o) => ({ id: Number(o.id), nick: userMap.get(o.user_id)?.username || `Пользователь #${o.user_id}`, time: new Date(`${o.created_at}Z`).toLocaleString('ru-RU'), total: Number(o.total_price), status: statusMap[o.status] || o.status, cell: o.cell_number ? String(o.cell_number) : "", comment: o.cancel_reason || "", items: (o.items || []).map((i) => `${i.name} ×${i.quantity}`) })));
-  adminCustomers.splice(0, adminCustomers.length, ...users.map((u) => { const own = orders.filter((o) => o.user_id === u.id); const total = own.reduce((sum, o) => sum + Number(o.total_price || 0), 0); return { id: Number(u.id), nick: u.username, orders: own.length, total, last: own[0]?.created_at || "Нет заказов", status: u.is_blocked ? "Ограничен" : "Активен", blocked: Boolean(u.is_blocked), note: "", history: own.slice(0, 5).map((o) => `№${o.id} · ${o.total_price} АР · ${statusMap[o.status] || o.status}`) }; }));
+  adminCustomers.splice(0, adminCustomers.length, ...users.map((u) => { const own = orders.filter((o) => o.user_id === u.id); const total = own.reduce((sum, o) => sum + Number(o.total_price || 0), 0); return { id: Number(u.id), nick: u.username, orders: own.length, total, last: own[0]?.created_at || "Нет заказов", status: u.is_blocked ? "Ограничен" : "Активен", blocked: Boolean(u.is_blocked), note: u.admin_note || "", history: own.slice(0, 5).map((o) => `№${o.id} · ${o.total_price} АР · ${statusMap[o.status] || o.status}`) }; }));
   adminState.selectedCustomer = adminCustomers[0]?.id || 0;
-  await showAdminView("dashboard");
+  await renderAdminView("dashboard");
 };
+
+function closeEmbeddedAdmin() {
+  $("#adminPanel").classList.remove("open");
+  $("#adminPanel").setAttribute("aria-hidden", "true");
+  $("#shade").classList.remove("show");
+  syncScrollLock();
+}
+$("#adminClose").onclick = closeEmbeddedAdmin;
+$("#shade").addEventListener("click", closeEmbeddedAdmin);
+$$("#addProductModal .dialog-close, #orderConfirmModal .dialog-close").forEach((button) => {
+  button.addEventListener("click", () => {
+    button.closest("dialog").close();
+    syncScrollLock();
+  });
+});

@@ -29,10 +29,13 @@
       </nav>
       <div class="top-actions">
         <button class="header-button" id="authOpen">Войти</button>
+        <button class="header-button admin-button" id="catalogAdmin" hidden>Управление</button>
         <a class="header-button return-button" href="index.html"
           >Вернуться в магазин</a
         ><button class="cart-button" id="cartOpen">
           Корзина <b id="cartCount">0</b></button
+        ><button class="burger" id="burgerOpen" aria-label="Открыть меню">
+          <span></span><span></span><span></span></button
         ><button
           class="theme-button"
           id="themeToggle"
@@ -42,6 +45,16 @@
         </button>
       </div>
     </header>
+    <aside class="mobile-menu" id="mobileMenu" aria-hidden="true">
+      <header><b>Меню</b><button class="close" id="burgerClose">Закрыть</button></header>
+      <nav>
+        <a href="index.html">Главная</a>
+        <a href="catalog.html">Каталог</a>
+        <a href="index.html#how">Как купить</a>
+        <a href="index.html#reviews">Отзывы</a>
+      </nav>
+      <div><button id="mobileAuth">Войти в аккаунт</button><button id="mobileAdmin" hidden>Управление магазином</button></div>
+    </aside>
     <main class="catalog-page shell">
       <div class="catalog-breadcrumb">
         <a href="index.html">Главная</a><span>/</span><b>Каталог</b>
@@ -163,5 +176,6 @@
     <script src="api-client.js"></script>
     <script src="products.js"></script>
     <script src="catalog.js"></script>
+    <script src="admin-panel.js"></script>
   </body>
 </html>

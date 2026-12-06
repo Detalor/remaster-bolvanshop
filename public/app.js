@@ -110,13 +110,14 @@ function categories() {
 const productCard = (p, index = 0, animate = true) => {
   const item = cart.find((i) => i.id === p.id);
   const subscribed = stockAlerts.includes(p.id);
+  const unavailable = p.stock === 0 || p.isActive === false;
   const action =
-    p.stock === 0
+    unavailable
       ? `<button class="stock-alert ${subscribed ? "active" : ""}" data-alert-id="${p.id}">${subscribed ? "Отменить уведомление" : "Уведомить о поступлении"}</button>`
       : item
         ? `<div class="product-quantity" aria-label="Количество товара в корзине"><button class="qty-change" data-id="${p.id}" data-delta="-1" aria-label="Убрать один ${p.name}">−</button><b>${item.qty}</b><button class="qty-change" data-id="${p.id}" data-delta="1" aria-label="Добавить ещё один ${p.name}" ${item.qty >= p.stock ? "disabled" : ""}>+</button></div>`
         : `<button class="add" data-id="${p.id}">В корзину</button>`;
-  return `<article class="product${animate ? " product-enter" : ""}" style="--enter-index:${index}"><div class="product-visual"><img src="${p.img}" alt="${p.name}"></div><div class="product-info"><small>${p.cat}</small><h3>${p.name}</h3><span class="availability ${p.stock === 0 ? "sold-out" : p.stock < 4 ? "low" : ""}">${p.stock === 0 ? "Нет в наличии" : p.stock < 4 ? "Осталось мало: " + p.stock : "В наличии: " + p.stock}</span><div class="product-bottom"><div class="price"><b>${p.price} АР</b><span>за ${p.pack} ${p.measure}</span></div>${action}</div></div></article>`;
+  return `<article class="product${animate ? " product-enter" : ""}" style="--enter-index:${index}"><div class="product-visual"><img src="${p.img}" alt="${p.name}"></div><div class="product-info"><small>${p.cat}</small><h3>${p.name}</h3><span class="availability ${unavailable ? "sold-out" : p.stock < 4 ? "low" : ""}">${p.isActive === false ? "Продажа приостановлена" : p.stock === 0 ? "Нет в наличии" : p.stock < 4 ? "Осталось мало: " + p.stock : "В наличии: " + p.stock}</span><div class="product-bottom"><div class="price"><b>${p.price} АР</b><span>за ${p.pack} ${p.measure}</span></div>${action}</div></div></article>`;
 };
 function bindAddButtons(root) {
   root
@@ -212,6 +213,7 @@ function refreshProductCards() {
 function add(id) {
   const p = products.find((x) => x.id === id),
     i = cart.find((x) => x.id === id);
+  if (!p || p.isActive === false || p.stock <= 0) return;
   if (i) i.qty = Math.min(i.qty + 1, p.stock);
   else cart.push({ ...p, qty: 1 });
   updateCart();
@@ -322,6 +324,8 @@ $("#logoutButton").onclick = async () => {
   syncScrollLock();
   $("#authOpen").textContent = "Войти";
   $("#mobileAuth").textContent = "Войти в аккаунт";
+  $("#adminOpen").hidden = true;
+  $("#mobileAdmin").hidden = true;
   notice("Вы вышли", "Сессия аккаунта завершена");
 };
 $("#telegramCode").onclick = () => {
@@ -337,6 +341,7 @@ $("#loginModal .account-submit").onclick = async () => {
     $("#loginModal").close(); syncScrollLock();
     $("#authOpen").textContent = username;
     $("#mobileAuth").textContent = `Аккаунт: ${username}`;
+    await syncAccountPermissions();
     notice("Вход выполнен", `Добро пожаловать, ${username}`);
   } catch (error) { notice("Не удалось войти", error.message); }
 };
@@ -372,6 +377,25 @@ $("#search").oninput = (e) => {
 };
 $("#cartOpen").onclick = () => openPanel("#cartDrawer");
 $("#adminOpen").onclick = openAdminPanel;
+async function syncAccountPermissions() {
+  const adminButton = $("#adminOpen"), mobileAdmin = $("#mobileAdmin");
+  adminButton.hidden = true;
+  mobileAdmin.hidden = true;
+  if (!BolvanAPI.token()) return;
+  try {
+    const profile = await BolvanAPI.profile();
+    if (profile.is_admin) {
+      adminButton.hidden = false;
+      mobileAdmin.hidden = false;
+      if (location.hash === "#admin") await openAdminPanel();
+    }
+  } catch (_) {
+    localStorage.removeItem("bolvanshop-auth-token");
+    localStorage.removeItem("bolvanshop-username");
+    $("#authOpen").textContent = "Войти";
+    $("#mobileAuth").textContent = "Войти в аккаунт";
+  }
+}
 $("#cartClose").onclick = closePanels;
 $("#adminClose").onclick = closePanels;
 $("#shade").onclick = closePanels;
@@ -535,7 +559,7 @@ updateCart();
 BolvanAPI.products().then((rows) => {
   const live = BolvanAPI.normalizeProducts(rows);
   products.splice(0, products.length, ...live);
-  cart = cart.filter((item) => products.some((p) => p.apiId === item.apiId || p.id === item.id));
+  cart = cart.filter((item) => products.some((p) => p.isActive !== false && (p.apiId === item.apiId || p.id === item.id)));
   categories(); render(false); updateCart();
 }).catch((error) => notice("Каталог временно недоступен", error.message));
 const savedUsername = localStorage.getItem("bolvanshop-username");
@@ -544,3 +568,4 @@ if (savedUsername) {
   $("#mobileAuth").textContent = `Аккаунт: ${savedUsername}`;
 }
 if (location.hash === "#login" && !savedUsername) openLogin();
+syncAccountPermissions();

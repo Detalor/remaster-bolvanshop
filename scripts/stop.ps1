@@ -1,5 +1,11 @@
 $root = Split-Path -Parent $PSScriptRoot
-$pidFile = Join-Path $root 'data\server.pid'
+$port = 22008
+$envFile = Join-Path $root '.env'
+if (Test-Path -LiteralPath $envFile) {
+  $portLine = Get-Content -LiteralPath $envFile | Where-Object { $_ -match '^PORT=\d+$' } | Select-Object -First 1
+  if ($portLine) { $port = [int]($portLine -replace '^PORT=', '') }
+}
+$pidFile = Join-Path $root "data\server-$port.pid"
 
 if (-not (Test-Path -LiteralPath $pidFile)) {
   Write-Host 'Файл PID не найден. Возможно, BolvanShop уже остановлен.'

@@ -7,7 +7,7 @@ const path = require('node:path');
 
 const root = path.resolve(__dirname, '..');
 const temp = fs.mkdtempSync(path.join(os.tmpdir(), 'bolvanshop-test-'));
-const port = 23117;
+const port = 24000 + Math.floor(Math.random() * 10000);
 let child;
 
 async function waitForServer() {
@@ -21,7 +21,7 @@ async function waitForServer() {
 test.before(async () => {
   child = spawn(process.execPath, ['server.js'], {
     cwd: root,
-    env: { ...process.env, PORT: String(port), HOST: '127.0.0.1', DATABASE_FILE: path.join(temp, 'test.db'), ADMIN_API_KEY: 'test_admin_key_32_characters_long', TELEGRAM_BOT_TOKEN: '' },
+    env: { ...process.env, NODE_ENV: 'test', PORT: String(port), HOST: '127.0.0.1', DATABASE_FILE: path.join(temp, 'test.db'), ADMIN_API_KEY: 'test_admin_key_32_characters_long', TELEGRAM_BOT_TOKEN: '' },
     stdio: ['ignore', 'pipe', 'pipe'],
   });
   await waitForServer();
